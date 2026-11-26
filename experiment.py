@@ -7,12 +7,21 @@ import csv
 import json
 import sys
 from http.client import HTTPConnection, HTTPException
+from io import StringIO
 from pathlib import Path
 from statistics import mean
 
 # Use the CSV beside this script, even if the project folder is moved.
 DATA_FILE = Path(__file__).with_name("notices.csv")
 MODEL = "all-minilm:22m"
+MAX_CSV_BYTES = 1024 * 1024
+MAX_NOTICES = 1000
+MAX_REPLY_BYTES = 256 * 1024
+
+
+def display(text):
+    """Show control characters literally so notice text stays on its own line."""
+    return "".join(ch if ch.isprintable() else ascii(ch)[1:-1] for ch in text)
 
 
 def embed(sentences):
@@ -42,12 +51,25 @@ def embed(sentences):
                 f"Check that {MODEL} appears in 'ollama list'."
             )
 
-        vectors = json.load(response)["embeddings"]
+        data = response.read(MAX_REPLY_BYTES + 1)
+        if len(data) > MAX_REPLY_BYTES:
+            raise ValueError("Ollama's reply exceeds the size limit.")
+        try:
+            reply = json.loads(data)
+        except RecursionError as error:
+            raise ValueError("Ollama's JSON reply is nested too deeply.") from error
     finally:
         connection.close()
 
-    if len(vectors) != len(sentences):
+    vectors = reply.get("embeddings") if isinstance(reply, dict) else None
+    if not isinstance(vectors, list) or len(vectors) != len(sentences):
         raise ValueError("Ollama returned a different number of vectors than sentences.")
+    for vector in vectors:
+        if not isinstance(vector, list) or not vector or len(vector) != len(vectors[0]):
+            raise ValueError("Ollama returned inconsistent embedding dimensions.")
+        # Components of a unit vector lie in [-1, 1], allowing rounding error.
+        if any(type(x) not in (int, float) or not -1.000001 <= x <= 1.000001 for x in vector):
+            raise ValueError("Ollama returned an invalid embedding component.")
 
     return vectors
 
@@ -61,8 +83,17 @@ def similarity(first, second):
 
 def main():
     # DictReader lets us read a column by name, such as row["original"].
-    with DATA_FILE.open(encoding="utf-8-sig", newline="") as source:
-        notices = list(csv.DictReader(source))
+    with DATA_FILE.open("rb") as source:
+        data = source.read(MAX_CSV_BYTES + 1)
+    if len(data) > MAX_CSV_BYTES:
+        raise ValueError("The notices CSV exceeds 1 MiB.")
+    notices = []
+    for row in csv.DictReader(StringIO(data.decode("utf-8-sig"), newline="")):
+        if len(notices) == MAX_NOTICES:
+            raise ValueError(f"The notices CSV exceeds {MAX_NOTICES} rows.")
+        if any(row.get(key) is None for key in ("topic", "original", "accurate", "changed")):
+            raise ValueError("Each notice needs topic, original, accurate and changed fields.")
+        notices.append(row)
 
     if not notices:
         raise ValueError("Add at least one notice below the CSV header.")
@@ -99,7 +130,7 @@ def main():
             wrong_winners.append(row)
 
         print(
-            f"{row['topic']:12}  accurate {accurate_score:.5f}  "
+            f"{display(row['topic']):12}  accurate {accurate_score:.5f}  "
             f"changed {changed_score:.5f}  {winner}"
         )
 
@@ -114,10 +145,10 @@ def main():
         print("None.")
 
     for row in wrong_winners:
-        print(f"\n{row['topic']}")
-        print("  Original:     ", row["original"])
-        print("  Ranked first: ", row["changed"])
-        print("  Accurate text:", row["accurate"])
+        print(f"\n{display(row['topic'])}")
+        print("  Original:     ", display(row["original"]))
+        print("  Ranked first: ", display(row["changed"]))
+        print("  Accurate text:", display(row["accurate"]))
 
 
 # Run the experiment when this file is started from the terminal.
@@ -127,8 +158,8 @@ if __name__ == "__main__":
 
     try:
         main()
-    except (OSError, HTTPException, KeyError, ValueError) as error:
-        print(f"\nCould not finish the experiment: {error}", file=sys.stderr)
+    except (OSError, HTTPException, csv.Error, ValueError) as error:
+        print(f"\nCould not finish the experiment: {display(str(error))}", file=sys.stderr)
         exit_code = 1
 
     # When someone opens the packaged app, give them time to read the

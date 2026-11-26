@@ -5,5 +5,6 @@
 !.gitignore
 !README.md
 !experiment.py
+!test_experiment.py
 !notices.csv
 !NoticeSearchTest.ico

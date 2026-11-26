@@ -65,6 +65,8 @@ You can also run the script with **Python 3.10 or later** and **Ollama**. The sc
 
 To try your own example, add a row to `notices.csv` and run the script again. The Windows executable uses the copy of the dataset bundled with its release.
 
+The source version accepts up to 1,000 notices in a UTF-8 CSV of up to 1 MiB. It sends the three notice texts to whichever process is listening on `127.0.0.1:11434`. Start your trusted Ollama instance before using private text. The CLI limits each embedding reply to 256 KiB and displays control characters as escapes.
+
 ## Project files
 
 | File | Purpose |
