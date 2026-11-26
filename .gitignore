@@ -1,0 +1,8 @@
+# Ignore new files by default.
+*
+
+# These four files belong in the public project.
+!.gitignore
+!README.md
+!experiment.py
+!notices.csv

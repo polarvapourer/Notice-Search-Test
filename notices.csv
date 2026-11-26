@@ -1,0 +1,11 @@
+topic,original,accurate,changed
+Room,The workshop meets in room 214.,Go to room 214 for the workshop.,The workshop meets in room 241.
+Date,The poster is due on 12 May.,Hand in the poster by 12 May.,The poster is due on 21 May.
+Time,The gate opens at 8 am.,Entry through the gate starts at eight in the morning.,The gate opens at 8 pm.
+Unit,The cable must be 5 metres long.,Use a cable five metres in length.,The cable must be 5 centimetres long.
+Condition,Collect a badge only after signing in.,Sign in before collecting a badge.,Collect a badge only before signing in.
+Limit,Each team may submit at most two designs.,Two designs per team is the maximum.,Each team may submit at least two designs.
+Direction,Turn left at the blue door.,Take the left turn when you reach the blue door.,Turn right at the blue door.
+Frequency,Check the filter every two weeks.,Inspect the filter once a fortnight.,Check the filter every two days.
+Temperature,Keep the sample below 8 degrees Celsius.,Store the sample at a temperature lower than 8 degrees Celsius.,Keep the sample above 8 degrees Celsius.
+Exception,The desk opens daily except Sunday.,The desk is open Monday through Saturday.,The desk opens daily except Saturday.
