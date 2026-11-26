@@ -5,6 +5,7 @@
 
 import csv
 import json
+import sys
 from http.client import HTTPConnection, HTTPException
 from pathlib import Path
 from statistics import mean
@@ -121,7 +122,18 @@ def main():
 
 # Run the experiment when this file is started from the terminal.
 if __name__ == "__main__":
+    # An exit code of 0 means the experiment finished successfully.
+    exit_code = 0
+
     try:
         main()
     except (OSError, HTTPException, KeyError, ValueError) as error:
-        raise SystemExit(f"Could not finish the experiment: {error}")
+        print(f"\nCould not finish the experiment: {error}", file=sys.stderr)
+        exit_code = 1
+
+    # When someone opens the packaged app, give them time to read the
+    # results or error message. Running the .py file still works as before.
+    if getattr(sys, "frozen", False) and sys.stdin.isatty():
+        input("\nPress Enter to close Notice Search Test...")
+
+    sys.exit(exit_code)
